@@ -104,7 +104,6 @@ jobs:
           cat << 'EOF' > app/src/main/AndroidManifest.xml
           <manifest xmlns:android="http://schemas.android.com/apk/res/android">
             <uses-permission android:name="android:permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
-            <uses-permission android:name="android:permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
             <application
               android:label="محلّي V3"
               android:theme="@style/AppTheme.NoActionBar"
@@ -127,16 +126,15 @@ jobs:
           package com.mahally.v3;
 
           import android.app.Activity;
-          import android.app.DownloadManager;
-          import android.content.Context;
+          import android.content.ContentValues;
           import android.net.Uri;
+          import android.os.Build;
           import android.os.Bundle;
           import android.os.Environment;
+          import android.provider.MediaStore;
           import android.util.Base64;
           import android.view.View;
-          import android.webkit.DownloadListener;
           import android.webkit.JavascriptInterface;
-          import android.webkit.URLUtil;
           import android.webkit.WebChromeClient;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
@@ -144,31 +142,80 @@ jobs:
           import android.widget.Toast;
           import java.io.File;
           import java.io.FileOutputStream;
-          import java.io.IOException;
+          import java.io.OutputStream;
+          import java.nio.charset.StandardCharsets;
 
           public class MainActivity extends Activity {
             private WebView webView;
 
+            private boolean writeBytesToDownloads(byte[] data, String filename, String mimeType) {
+              try {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                  ContentValues values = new ContentValues();
+                  values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
+                  values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
+                  values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
+                  Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                  if (uri == null) return false;
+                  try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                    if (os == null) return false;
+                    os.write(data);
+                    os.flush();
+                  }
+                  return true;
+                } else {
+                  File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
+                  if (!downloadsDir.exists() && !downloadsDir.mkdirs()) return false;
+                  File outFile = new File(downloadsDir, filename);
+                  try (FileOutputStream fos = new FileOutputStream(outFile)) {
+                    fos.write(data);
+                    fos.flush();
+                  }
+                  return true;
+                }
+              } catch (Exception e) {
+                return false;
+              }
+            }
+
             public class DownloadBridge {
               @JavascriptInterface
               public void saveBase64File(String dataUrl, String filename) {
+                String safeName = (filename == null || filename.trim().isEmpty()) ? "mahally-backup.json" : filename.trim();
+                byte[] bytes;
                 try {
-                  String base64Part = dataUrl.contains(",") ? dataUrl.split(",")[1] : dataUrl;
-                  byte[] decodedBytes = Base64.decode(base64Part, Base64.DEFAULT);
-                  File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                  if (!downloadsDir.exists()) {
-                    downloadsDir.mkdirs();
+                  if (dataUrl != null && dataUrl.contains(",")) {
+                    String base64Part = dataUrl.split(",", 2)[1];
+                    bytes = Base64.decode(base64Part, Base64.DEFAULT);
+                  } else if (dataUrl != null) {
+                    bytes = dataUrl.getBytes(StandardCharsets.UTF_8);
+                  } else {
+                    bytes = new byte[0];
                   }
-                  String safeName = (filename == null || filename.trim().isEmpty()) ? "mahally-backup.json" : filename;
-                  File outFile = new File(downloadsDir, safeName);
-                  try (FileOutputStream fos = new FileOutputStream(outFile)) {
-                    fos.write(decodedBytes);
-                    fos.flush();
-                  }
-                  runOnUiThread(() -> Toast.makeText(MainActivity.this, "تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName, Toast.LENGTH_LONG).show());
-                } catch (IOException | IllegalArgumentException e) {
-                  runOnUiThread(() -> Toast.makeText(MainActivity.this, "تعذر حفظ النسخة الاحتياطية", Toast.LENGTH_SHORT).show());
+                } catch (Exception e) {
+                  bytes = dataUrl != null ? dataUrl.getBytes(StandardCharsets.UTF_8) : new byte[0];
                 }
+
+                boolean ok = writeBytesToDownloads(bytes, safeName, "application/json");
+                final boolean saved = ok;
+                runOnUiThread(() -> Toast.makeText(
+                  MainActivity.this,
+                  saved ? ("تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName) : "تعذر حفظ النسخة الاحتياطية",
+                  Toast.LENGTH_LONG
+                ).show());
+              }
+
+              @JavascriptInterface
+              public void saveTextFile(String textContent, String filename) {
+                String safeName = (filename == null || filename.trim().isEmpty()) ? "mahally-backup.json" : filename.trim();
+                byte[] bytes = textContent != null ? textContent.getBytes(StandardCharsets.UTF_8) : new byte[0];
+                boolean ok = writeBytesToDownloads(bytes, safeName, "application/json");
+                final boolean saved = ok;
+                runOnUiThread(() -> Toast.makeText(
+                  MainActivity.this,
+                  saved ? ("تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName) : "تعذر حفظ النسخة الاحتياطية",
+                  Toast.LENGTH_LONG
+                ).show());
               }
             }
 
@@ -200,41 +247,21 @@ jobs:
                     "  if (window.__backupHooked) return; window.__backupHooked = true;" +
                     "  const origClick = HTMLAnchorElement.prototype.click;" +
                     "  HTMLAnchorElement.prototype.click = function() {" +
+                    "    const fname = this.download || 'mahally-backup.json';" +
                     "    if (this.href && this.href.startsWith('blob:') && window.AndroidBackup) {" +
-                    "      const fname = this.download || 'mahally-backup.json';" +
-                    "      fetch(this.href).then(r => r.blob()).then(b => {" +
-                    "        const reader = new FileReader();" +
-                    "        reader.onloadend = function() { window.AndroidBackup.saveBase64File(reader.result, fname); };" +
-                    "        reader.readAsDataURL(b);" +
-                    "      });" +
+                    "      fetch(this.href).then(r => r.text()).then(t => {" +
+                    "        window.AndroidBackup.saveTextFile(t, fname);" +
+                    "      }).catch(() => {});" +
+                    "      return;" +
+                    "    }" +
+                    "    if (this.href && this.href.startsWith('data:') && window.AndroidBackup) {" +
+                    "      window.AndroidBackup.saveBase64File(this.href, fname);" +
                     "      return;" +
                     "    }" +
                     "    return origClick.apply(this, arguments);" +
                     "  };" +
                     "})();";
                   view.evaluateJavascript(hookScript, null);
-                }
-              });
-
-              webView.setDownloadListener(new DownloadListener() {
-                @Override
-                public void onDownloadStart(String url, String userAgent, String contentDisposition, String mimeType, long contentLength) {
-                  try {
-                    DownloadManager.Request request = new DownloadManager.Request(Uri.parse(url));
-                    request.setMimeType(mimeType);
-                    String filename = URLUtil.guessFileName(url, contentDisposition, mimeType);
-                    request.addRequestHeader("User-Agent", userAgent);
-                    request.setDescription("تنزيل النسخة الاحتياطية...");
-                    request.setTitle(filename);
-                    request.allowScanningByMediaScanner();
-                    request.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-                    request.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, filename);
-                    DownloadManager dm = (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
-                    dm.enqueue(request);
-                    Toast.makeText(getApplicationContext(), "جاري تنزيل النسخة الاحتياطية...", Toast.LENGTH_SHORT).show();
-                  } catch (Exception e) {
-                    Toast.makeText(getApplicationContext(), "تعذر بدء التنزيل", Toast.LENGTH_SHORT).show();
-                  }
                 }
               });
 
