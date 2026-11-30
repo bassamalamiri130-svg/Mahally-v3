@@ -147,8 +147,10 @@ jobs:
 
           public class MainActivity extends Activity {
             private WebView webView;
+            private String lastError = "";
 
             private boolean writeBytesToDownloads(byte[] data, String filename, String mimeType) {
+              lastError = "";
               try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                   ContentValues values = new ContentValues();
@@ -156,16 +158,25 @@ jobs:
                   values.put(MediaStore.Downloads.MIME_TYPE, mimeType);
                   values.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
                   Uri uri = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                  if (uri == null) return false;
+                  if (uri == null) {
+                    lastError = "MediaStore uri null";
+                    return false;
+                  }
                   try (OutputStream os = getContentResolver().openOutputStream(uri)) {
-                    if (os == null) return false;
+                    if (os == null) {
+                      lastError = "OutputStream null";
+                      return false;
+                    }
                     os.write(data);
                     os.flush();
                   }
                   return true;
                 } else {
                   File downloadsDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS);
-                  if (!downloadsDir.exists() && !downloadsDir.mkdirs()) return false;
+                  if (!downloadsDir.exists() && !downloadsDir.mkdirs()) {
+                    lastError = "Cannot create Downloads dir";
+                    return false;
+                  }
                   File outFile = new File(downloadsDir, filename);
                   try (FileOutputStream fos = new FileOutputStream(outFile)) {
                     fos.write(data);
@@ -174,7 +185,23 @@ jobs:
                   return true;
                 }
               } catch (Exception e) {
+                lastError = e.getClass().getSimpleName() + ": " + e.getMessage();
                 return false;
+              }
+            }
+
+            private String saveToInternalFallback(byte[] data, String filename) {
+              try {
+                File dir = new File(getFilesDir(), "backups");
+                if (!dir.exists()) dir.mkdirs();
+                File out = new File(dir, filename);
+                try (FileOutputStream fos = new FileOutputStream(out)) {
+                  fos.write(data);
+                  fos.flush();
+                }
+                return out.getAbsolutePath();
+              } catch (Exception e) {
+                return null;
               }
             }
 
@@ -197,12 +224,19 @@ jobs:
                 }
 
                 boolean ok = writeBytesToDownloads(bytes, safeName, "application/json");
-                final boolean saved = ok;
-                runOnUiThread(() -> Toast.makeText(
-                  MainActivity.this,
-                  saved ? ("تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName) : "تعذر حفظ النسخة الاحتياطية",
-                  Toast.LENGTH_LONG
-                ).show());
+                if (ok) {
+                  runOnUiThread(() -> Toast.makeText(
+                    MainActivity.this,
+                    "تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName,
+                    Toast.LENGTH_LONG
+                  ).show());
+                } else {
+                  String fallbackPath = saveToInternalFallback(bytes, safeName);
+                  String msg = fallbackPath != null
+                    ? ("حُفظت داخلياً (" + safeName + ") - تعذر Downloads: " + lastError)
+                    : ("تعذر حفظ النسخة الاحتياطية: " + lastError);
+                  runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+                }
               }
 
               @JavascriptInterface
@@ -210,12 +244,19 @@ jobs:
                 String safeName = (filename == null || filename.trim().isEmpty()) ? "mahally-backup.json" : filename.trim();
                 byte[] bytes = textContent != null ? textContent.getBytes(StandardCharsets.UTF_8) : new byte[0];
                 boolean ok = writeBytesToDownloads(bytes, safeName, "application/json");
-                final boolean saved = ok;
-                runOnUiThread(() -> Toast.makeText(
-                  MainActivity.this,
-                  saved ? ("تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName) : "تعذر حفظ النسخة الاحتياطية",
-                  Toast.LENGTH_LONG
-                ).show());
+                if (ok) {
+                  runOnUiThread(() -> Toast.makeText(
+                    MainActivity.this,
+                    "تم حفظ النسخة الاحتياطية في التنزيلات: " + safeName,
+                    Toast.LENGTH_LONG
+                  ).show());
+                } else {
+                  String fallbackPath = saveToInternalFallback(bytes, safeName);
+                  String msg = fallbackPath != null
+                    ? ("حُفظت داخلياً (" + safeName + ") - تعذر Downloads: " + lastError)
+                    : ("تعذر حفظ النسخة الاحتياطية: " + lastError);
+                  runOnUiThread(() -> Toast.makeText(MainActivity.this, msg, Toast.LENGTH_LONG).show());
+                }
               }
             }
 
@@ -245,20 +286,52 @@ jobs:
                   String hookScript =
                     "(function() {" +
                     "  if (window.__backupHooked) return; window.__backupHooked = true;" +
+                    "  const blobMap = new Map();" +
+                    "  const origCreateObjURL = URL.createObjectURL;" +
+                    "  URL.createObjectURL = function(obj) {" +
+                    "    const u = origCreateObjURL.apply(this, arguments);" +
+                    "    try { blobMap.set(u, obj); } catch (e) {}" +
+                    "    return u;" +
+                    "  };" +
+                    "  async function handleUrl(href, fname) {" +
+                    "    if (!window.AndroidBackup) return false;" +
+                    "    if (href && href.startsWith('blob:')) {" +
+                    "      const known = blobMap.get(href);" +
+                    "      if (known && typeof known.text === 'function') {" +
+                    "        const txt = await known.text();" +
+                    "        window.AndroidBackup.saveTextFile(txt, fname || 'mahally-backup.json');" +
+                    "        return true;" +
+                    "      }" +
+                    "      const r = await fetch(href);" +
+                    "      const t = await r.text();" +
+                    "      window.AndroidBackup.saveTextFile(t, fname || 'mahally-backup.json');" +
+                    "      return true;" +
+                    "    }" +
+                    "    if (href && href.startsWith('data:')) {" +
+                    "      window.AndroidBackup.saveBase64File(href, fname || 'mahally-backup.json');" +
+                    "      return true;" +
+                    "    }" +
+                    "    return false;" +
+                    "  }" +
                     "  const origClick = HTMLAnchorElement.prototype.click;" +
                     "  HTMLAnchorElement.prototype.click = function() {" +
                     "    const fname = this.download || 'mahally-backup.json';" +
-                    "    if (this.href && this.href.startsWith('blob:') && window.AndroidBackup) {" +
-                    "      fetch(this.href).then(r => r.text()).then(t => {" +
-                    "        window.AndroidBackup.saveTextFile(t, fname);" +
-                    "      }).catch(() => {});" +
-                    "      return;" +
-                    "    }" +
-                    "    if (this.href && this.href.startsWith('data:') && window.AndroidBackup) {" +
-                    "      window.AndroidBackup.saveBase64File(this.href, fname);" +
+                    "    if (this.href && (this.href.startsWith('blob:') || this.href.startsWith('data:'))) {" +
+                    "      handleUrl(this.href, fname).catch(() => {});" +
                     "      return;" +
                     "    }" +
                     "    return origClick.apply(this, arguments);" +
+                    "  };" +
+                    "  const origDispatch = EventTarget.prototype.dispatchEvent;" +
+                    "  EventTarget.prototype.dispatchEvent = function(ev) {" +
+                    "    if (this instanceof HTMLAnchorElement && ev && ev.type === 'click') {" +
+                    "      const fname = this.download || 'mahally-backup.json';" +
+                    "      if (this.href && (this.href.startsWith('blob:') || this.href.startsWith('data:'))) {" +
+                    "        handleUrl(this.href, fname).catch(() => {});" +
+                    "        return true;" +
+                    "      }" +
+                    "    }" +
+                    "    return origDispatch.apply(this, arguments);" +
                     "  };" +
                     "})();";
                   view.evaluateJavascript(hookScript, null);
@@ -287,4 +360,3 @@ jobs:
         with:
           name: mahally-v3-apk
           path: app/build/outputs/apk/debug/app-debug.apk
-          
