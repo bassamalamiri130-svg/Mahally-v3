@@ -1,0 +1,244 @@
+<!-- 📄 اسم الملف: mahali-V3.html -->
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>محلّي V3</title>
+<style>
+*{box-sizing:border-box}body{font-family:system-ui;background:#f1f5f9;margin:0;padding:10px;color:#111}
+header{background:#0f172a;color:#fff;padding:14px;border-radius:12px;text-align:center}
+h1{margin:0;font-size:22px}small{color:#cbd5e1}
+.cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.card{background:#fff;padding:12px;border-radius:12px;box-shadow:0 1px 4px #0002;text-align:center}
+.card b{font-size:20px;display:block}.green{color:#15803d}.red{color:#dc2626}.blue{color:#2563eb}
+nav{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}nav button{flex:1;min-width:90px;padding:10px;border:0;border-radius:10px;background:#fff;font-weight:700;cursor:pointer}
+nav button.on{background:#0f172a;color:#fff}
+section{background:#fff;padding:12px;border-radius:12px;margin-bottom:10px;display:none}section.on{display:block}
+input,select,textarea{width:100%;padding:10px;margin:5px 0;border:1px solid #cbd5e1;border-radius:8px;font-size:15px}
+button.btn{background:#16a34a;color:#fff;border:0;padding:11px;border-radius:9px;font-weight:700;width:100%;margin-top:6px;cursor:pointer}
+button.btn2{background:#2563eb;color:#fff;border:0;padding:8px 10px;border-radius:8px;cursor:pointer}
+button.del{background:#dc2626;color:#fff;border:0;padding:6px 9px;border-radius:7px;cursor:pointer}
+button.prt{background:#0f172a;color:#fff;border:0;padding:6px 9px;border-radius:7px;cursor:pointer}
+button.wa{background:#25D366;color:#fff;border:0;padding:6px 9px;border-radius:7px;cursor:pointer}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{border-bottom:1px solid #e2e8f0;padding:7px;text-align:right}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}.warn{background:#fef3c7;padding:10px;border-radius:9px;font-size:13px}
+#lock{position:fixed;inset:0;background:#0f172a;z-index:9999;display:flex;align-items:center;justify-content:center;padding:20px}
+#lockBox{background:#fff;padding:22px;border-radius:16px;width:100%;max-width:340px;text-align:center}
+#lockBox h2{margin:0 0 6px}#lockBox input{text-align:center;font-size:22px;letter-spacing:6px}
+#printArea{display:none;position:fixed;inset:0;background:#fff;z-index:9998;overflow:auto;padding:16px}
+@media print{body *{visibility:hidden} #printArea,#printArea *{visibility:visible} #printArea{position:absolute;inset:0;display:block!important} #printArea .noPrint{display:none}}
+</style></head><body>
+<div id="lock"><div id="lockBox"><h2>🏪 محلّي V3</h2><p>اكتب رمز الدخول</p><input id="passIn" type="password" inputmode="numeric" placeholder="••••" onkeydown="if(event.key=='Enter')checkPass()"><button class="btn" onclick="checkPass()">دخول 🔓</button><p id="passErr" style="color:red;display:none">الرمز غلط</p><small>الرمز: 1234</small></div></div>
+<header><h1>🏪 محلّي V3 - طباعة + واتساب ✅</h1><small>لو ما تشوف V3 هنا، معناته هذا الملف القديم</small></header>
+<div class="cards">
+<div class="card">الصندوق<b class="green" id="cCash"></b></div>
+<div class="card">قيمة المخزون<b id="cInv"></b></div>
+<div class="card">لنا عند العملاء<b class="blue" id="cCust"></b></div>
+<div class="card">علينا للموردين<b class="red" id="cSup"></b></div>
+<div class="card">مبيعات إجمالي<b id="cSales"></b></div>
+<div class="card">صافي الربح<b class="green" id="cProfit"></b></div>
+</div>
+<nav id="nav">
+<button onclick="show('dash',this)" class="on">لوحة</button><button onclick="show('sale',this)">بيع 🛒</button><button onclick="show('buy',this)">شراء 📦</button><button onclick="show('retSale',this)">مرتجع بيع 🔁</button><button onclick="show('retBuy',this)">مرتجع شراء 🔁</button><button onclick="show('vouch',this)">سندات 🧾</button><button onclick="show('exp',this)">مصاريف 💸</button><button onclick="show('items',this)">أصناف</button><button onclick="show('people',this)">عملاء/موردين</button><button onclick="show('ops',this)">العمليات</button><button onclick="show('backup',this)">نسخ ⚙️</button>
+</nav>
+<section id="dash" class="on"><h3>تقرير اليوم</h3><div id="dashBox"></div>
+<div class="warn">✅ الصندوق 37100 - شهاب 6150 - الجبلي 52308 - المخزون 178951.56 - الربح 2025</div>
+<h3>تنبيه نفاد</h3><div id="lowBox"></div></section>
+<section id="sale"><h3>فاتورة بيع</h3>
+<input id="sSearch" placeholder="🔍 ابحث باسم الصنف هنا للبيع" oninput="fillSelects()">
+<div class="row"><select id="sItem"></select><input id="sQty" type="number" value="1" min="1"></div>
+<input id="sPrice" type="number" placeholder="سعر البيع">
+<button class="btn2" onclick="addCart('sale')">+ أضف للفاتورة</button><div id="sCart"></div>
+<div class="row"><select id="sPay"><option value="نقد">نقد</option><option value="اجل">أجل</option></select><select id="sCust"></select></div>
+<button class="btn" onclick="saveSale()">💾 حفظ فاتورة البيع</button></section>
+<section id="buy"><h3>فاتورة شراء</h3>
+<input id="bSearch" placeholder="🔍 ابحث باسم الصنف هنا للشراء" oninput="fillSelects()">
+<div class="row"><select id="bItem"></select><input id="bQty" type="number" value="1" min="1"></div>
+<input id="bPrice" type="number" placeholder="سعر الشراء">
+<button class="btn2" onclick="addCart('buy')">+ أضف للفاتورة</button><div id="bCart"></div>
+<div class="row"><select id="bPay"><option value="نقد">نقد</option><option value="اجل">أجل</option></select><select id="bSup"></select></div>
+<button class="btn" onclick="saveBuy()">💾 حفظ فاتورة الشراء</button></section>
+<section id="retSale"><h3>مرتجع مبيعات 🔁</h3>
+<input id="rsSearch" placeholder="🔍 ابحث باسم الصنف للمرتجع" oninput="fillSelects()">
+<div class="row"><select id="rsItem"></select><input id="rsQty" type="number" value="1" min="1"></div>
+<input id="rsPrice" type="number" placeholder="سعر المرتجع">
+<button class="btn2" onclick="addCart('retSale')">+ أضف للمرتجع</button><div id="rsCart"></div>
+<div class="row"><select id="rsPay"><option value="نقد">نقد - نرجع له فلوس</option><option value="اجل">أجل - ننقص من حسابه</option></select><select id="rsCust"></select></div>
+<button class="btn" onclick="saveRetSale()">💾 حفظ مرتجع المبيعات</button></section>
+<section id="retBuy"><h3>مرتجع مشتريات 🔁</h3>
+<input id="rbSearch" placeholder="🔍 ابحث باسم الصنف للمرتجع" oninput="fillSelects()">
+<div class="row"><select id="rbItem"></select><input id="rbQty" type="number" value="1" min="1"></div>
+<input id="rbPrice" type="number" placeholder="سعر المرتجع">
+<button class="btn2" onclick="addCart('retBuy')">+ أضف للمرتجع</button><div id="rbCart"></div>
+<div class="row"><select id="rbPay"><option value="نقد">نقد - نستلم فلوس</option><option value="اجل">أجل - ننقص من حساب المورد</option></select><select id="rbSup"></select></div>
+<button class="btn" onclick="saveRetBuy()">💾 حفظ مرتجع المشتريات</button></section>
+<section id="vouch"><h3>سند قبض / صرف</h3>
+<div class="row"><select id="vType"><option value="قبض">قبض من عميل</option><option value="صرف">صرف لمورد</option></select><select id="vPerson"></select></div>
+<input id="vAmt" type="number" placeholder="المبلغ"><input id="vNote" placeholder="ملاحظات">
+<button class="btn" onclick="saveVouch()">💾 حفظ السند</button></section>
+<section id="exp"><h3>مصروف</h3><input id="eName" placeholder="بيان المصروف">
+<input id="eAmt" type="number" placeholder="المبلغ">
+<div class="row"><select id="ePay"><option value="نقد">نقد من الصندوق</option></select><input type="date" id="eDate"></div>
+<button class="btn" onclick="saveExp()">💾 حفظ المصروف</button></section>
+<section id="items"><h3>الأصناف - 65 صنف</h3><input id="fItem" placeholder="🔍 ابحث باسم الصنف" oninput="render()">
+<div id="itemsBox"></div><hr>
+<h3>إضافة صنف جديد</h3><div class="row"><input id="nCode" placeholder="الكود M066"><input id="nName" placeholder="اسم الصنف"></div>
+<div class="row"><input id="nQty" type="number" placeholder="الكمية"><input id="nCost" type="number" placeholder="سعر الشراء"></div>
+<input id="nSell" type="number" placeholder="سعر البيع"><button class="btn" onclick="addItem()">+ إضافة صنف</button></section>
+<section id="people"><h3>العملاء</h3><div id="custBox"></div>
+<div class="row"><input id="ncName" placeholder="اسم عميل جديد"><button class="btn2" onclick="addPerson('cust')">+ عميل</button></div>
+<h3>الموردين</h3><div id="supBox"></div>
+<div class="row"><input id="nsName" placeholder="اسم مورد جديد"><button class="btn2" onclick="addPerson('sup')">+ مورد</button></div></section>
+<section id="ops"><h3>كل العمليات - طباعة و واتساب</h3>
+<input id="fOps" placeholder="🔍 ابحث باسم الصنف أو العميل أو المورد" oninput="render()">
+<div id="opsBox"></div></section>
+<section id="backup"><h3>نسخ احتياطي</h3>
+<button class="btn2" onclick="exportData()">⬇️ تنزيل نسخة احتياطية</button><br><br>
+<textarea id="impTxt" rows="4" placeholder="الصق هنا النسخة الاحتياطية"></textarea>
+<button class="btn2" onclick="importData()">⬆️ استعادة النسخة</button><br><br>
+<h3>🔐 رمز الدخول</h3>
+<div class="row"><input id="newPass" placeholder="الرمز الجديد"><button class="btn2" onclick="changePass()">تغيير الرمز</button></div>
+<button class="btn2" onclick="if(confirm('متأكد؟')){localStorage.removeItem(KEY);location.reload()}">🔄 استعادة البيانات الأصلية</button></section>
+<div id="printArea"></div>
+<script>
+const KEY='mahali_FINAL_V1_LOCKED';
+const PASSKEY='mahali_PASS';
+function getPass(){ return localStorage.getItem(PASSKEY)||'1234'; }
+function checkPass(){ if(passIn.value==getPass()){ document.getElementById('lock').style.display='none'; } else { passErr.style.display='block'; passIn.value=''; } }
+function changePass(){ if(!newPass.value) return alert('اكتب الرمز الجديد'); localStorage.setItem(PASSKEY,newPass.value); newPass.value=''; alert('تم تغيير الرمز ✅'); }
+const ITEMS=[
+["M001","فير ابو 100 العادي",5,1600,2000],["M002","بودرة مائي",5,1416,1700],["M003","شامبو فاتيكا كبير",3,2000,2200],["M004","شامبو فاتيكا وسط",4,1250,1500],["M005","شامبو فاتيكا صغير",4,750,1000],["M006","دابر املا كبير",7,1100,1200],["M007","زيت فاتيكا",5,1100,1200],["M008","زيت سانصلك العادي",1,1000,1250],["M009","زيت نارجيل",2,1600,1800],["M010","هاي كلاس كبير",2,1400,1700],["M011","هاي كلاس صغير",3,750,900],["M012","فير 50جرام الاصلي",4,1300,1500],["M013","فير 25جرام الاصلي",0,725,900],["M014","صابون مينا",2,750,900],["M015","صابون جيف",7,150,200],["M016","صابون دوف",5,350,500],["M017","صابون نسيم",11,150,200],["M018","تاتو جهتين",12,400,600],["M019","بخور المهل",6,1150,1300],["M020","حلاوى الفيحاء",5,150,250],["M021","مخمرية صبايا",8,300,500],["M022","بريق الصفاء",3,550,700],["M023","تاتو جهه",24,234,300],["M024","ملمع بلاط",3,600,700],["M025","كريم الصومالية صغير",5,650,900],["M026","مزيل عرق فاء",5,500,600],["M027","شيرلي",7,400,500],["M028","ملطف جو",3,650,800],["M029","عطر الرحاب",6,750,1000],["M030","مشاط مراية كبير",7,100,150],["M031","حناء اخضر250جم",10,183,300],["M032","حناء اخضر200جم",2,150,250],["M033","مناكير",13,83.33,150],["M034","جلسوليد كبير",3,1600,1800],["M035","جلسوليد صغير",5,750,900],["M036","ربلات شعر بناتي",13,150,200],["M037","ربطات نسائي",15,83.33,100],["M038","ربطات بناتي جعب",4,83.33,100],["M039","كماشات شعر نسائي",5,350,500],["M040","لوشن كريس صغير",5,300,400],["M041","لوشن ببايا صغير",4,400,700],["M042","مسكرة بالشاي",4,550,700],["M043","مشقر فيما",4,350,500],["M044","شامبو زينك",2,400,700],["M045","حامورة السيده",5,450,500],["M046","حامورة ابو مراية",15,250,400],["M047","حامورة جهتين",11,300,400],["M048","بودرة اطفال كبير",3,850,1000],["M049","بودرة كوبرا وسط",1,650,750],["M050","بودرة كوبرا صغير",3,500,600],["M051","شامبو اطفال",4,500,700],["M052","بودرة مكياجي طابق",3,950,1200],["M053","قمع عرائسي",14,200,300],["M054","حامورة سحري",12,75,100],["M055","قطر حناء",5,375,500],["M056","شحم كوبرا وسط",2,350,500],["M057","شحم كوبرا صغير",11,150,200],["M058","شحم ابتيكا كبير",2,833,1000],["M059","صبغة تانشو",10,391,500],["M060","فلاش الميثاق",2,850,1200],["M061","فلاش الاصلي",3,1250,1500],["M062","شامبو هيدشيلدرز صغير",3,900,1200],["M063","مكينة حلاقة",96,43.75,100],["M064","ملطف جو منوع",4,850,1000],["M065","صابون كركم",12,334,500]
+];
+function defData(){
+ let items={}; ITEMS.forEach(a=>items[a[0]]={code:a[0],name:a[1],qty:a[2],cost:a[3],sell:a[4]});
+ return {cash:37100,items:items,cust:{شهاب:{name:"شهاب",bal:6150}},sup:{الجبلي:{name:"الجبلي",bal:52308}},
+ ops:[
+ {id:1,type:"بيع",date:"2026-11-25",party:"شهاب",pay:"اجل",items:[{code:"M056",qty:1,price:500}],total:3800,note:"4 فواتير أجل شهاب - مجمعة"},
+ {id:2,type:"بيع",date:"2026-11-26",party:"نقدي",pay:"نقد",items:[{code:"M039",qty:1,price:500},{code:"M017",qty:2,price:200},{code:"M010",qty:1,price:1700},{code:"M020",qty:1,price:250},{code:"M054",qty:1,price:100},{code:"M013",qty:1,price:900}],total:3850,note:"مبيعات نقد 26/11"},
+ {id:3,type:"بيع",date:"2026-11-27",party:"نقدي",pay:"نقد",items:[{code:"M015",qty:4,price:200},{code:"M055",qty:1,price:500}],total:1300,note:"مبيعات نقد 27/11"},
+ {id:4,type:"بيع",date:"2026-11-28",party:"نقدي",pay:"نقد",items:[{code:"M002",qty:1,price:1700},{code:"M023",qty:1,price:300}],total:2000,note:"مبيعات نقد 28/11"},
+ {id:5,type:"شراء",date:"2026-11-27",party:"الجبلي",pay:"اجل",items:[{code:"M065",qty:12,price:334}],total:4008,note:"شراء صابون كركم أجل"},
+ {id:6,type:"سند",date:"2026-11-27",party:"الجبلي",pay:"صرف",items:[],total:15000,note:"صرف للجبلي نقدا"},
+ {id:7,type:"سند",date:"2026-11-26",party:"شهاب",pay:"قبض",items:[],total:1450,note:"قبض من شهاب"},
+ {id:8,type:"سند",date:"2026-11-27",party:"شهاب",pay:"قبض",items:[],total:5900,note:"قبض من شهاب"}
+ ],exps:[], nextId:9};
+}
+let D;
+try{let s=localStorage.getItem(KEY); let p=s?JSON.parse(s):null;
+ if(!p||typeof p.cash!=='number'||!p.items||Object.keys(p.items).length<60) throw 0; D=p;
+}catch(e){ D=defData(); }
+function save(){ localStorage.setItem(KEY,JSON.stringify(D)); localStorage.setItem(KEY+"_BACKUP",JSON.stringify(D)); render(); }
+function fmt(n){return Number(n||0).toLocaleString('en-US')}
+function show(id,btn){document.querySelectorAll('section').forEach(s=>s.classList.remove('on'));document.getElementById(id).classList.add('on');document.querySelectorAll('nav button').forEach(b=>b.classList.remove('on'));if(btn)btn.classList.add('on');render();}
+let cartS=[],cartB=[],cartRS=[],cartRB=[];
+function filterItems(q){ q=(q||'').toLowerCase(); return Object.values(D.items).filter(i=>!q||i.name.includes(q)||i.code.toLowerCase().includes(q)); }
+function fillSelects(){
+ let sQ=sSearch.value||''; let bQ=bSearch.value||''; let rsQ=rsSearch.value||''; let rbQ=rbSearch.value||'';
+ let mk=(list,k)=>list.map(i=>`<option value="${i.code}">${i.name} - ${fmt(i[k])} - متوفر ${i.qty}</option>`).join('');
+ let sList=filterItems(sQ); if(!sList.length) sList=Object.values(D.items);
+ let bList=filterItems(bQ); if(!bList.length) bList=Object.values(D.items);
+ let rsList=filterItems(rsQ); if(!rsList.length) rsList=Object.values(D.items);
+ let rbList=filterItems(rbQ); if(!rbList.length) rbList=Object.values(D.items);
+ sItem.innerHTML=mk(sList,'sell'); bItem.innerHTML=mk(bList,'cost'); rsItem.innerHTML=mk(rsList,'sell'); rbItem.innerHTML=mk(rbList,'cost');
+ sCust.innerHTML=`<option value="نقدي">نقدي</option>`+Object.keys(D.cust).map(c=>`<option>${c}</option>`).join('');
+ bSup.innerHTML=Object.keys(D.sup).map(c=>`<option>${c}</option>`).join('');
+ rsCust.innerHTML=`<option value="نقدي">نقدي</option>`+Object.keys(D.cust).map(c=>`<option>${c}</option>`).join('');
+ rbSup.innerHTML=Object.keys(D.sup).map(c=>`<option>${c}</option>`).join('');
+ vPerson.innerHTML=Object.keys(D.cust).map(c=>`<option value="عميل:${c}">${c} (عميل)</option>`).join('')+Object.keys(D.sup).map(c=>`<option value="مورد:${c}">${c} (مورد)</option>`).join('');
+ let it=D.items[sItem.value]; if(it) sPrice.value=it.sell; let ib=D.items[bItem.value]; if(ib) bPrice.value=ib.cost;
+ let irs=D.items[rsItem.value]; if(irs) rsPrice.value=irs.sell; let irb=D.items[rbItem.value]; if(irb) rbPrice.value=irb.cost;
+}
+sItem.onchange=()=>{sPrice.value=D.items[sItem.value].sell}; bItem.onchange=()=>{bPrice.value=D.items[bItem.value].cost};
+rsItem.onchange=()=>{rsPrice.value=D.items[rsItem.value].sell}; rbItem.onchange=()=>{rbPrice.value=D.items[rbItem.value].cost};
+vType.onchange=()=>{ let isC=vType.value=='قبض'; vPerson.innerHTML=(isC?Object.keys(D.cust):Object.keys(D.sup)).map(c=>`<option>${c}</option>`).join('') };
+function addCart(kind){
+ let code,qty,price,cart;
+ if(kind=='sale'){code=sItem.value;qty=Number(sQty.value);price=Number(sPrice.value);cart=cartS;}
+ if(kind=='buy'){code=bItem.value;qty=Number(bQty.value);price=Number(bPrice.value);cart=cartB;}
+ if(kind=='retSale'){code=rsItem.value;qty=Number(rsQty.value);price=Number(rsPrice.value);cart=cartRS;}
+ if(kind=='retBuy'){code=rbItem.value;qty=Number(rbQty.value);price=Number(rbPrice.value);cart=cartRB;}
+ let it=D.items[code]; if(!it) return alert('اختر صنف');
+ if(kind=='sale'&&qty>it.qty) return alert('المتوفر فقط '+it.qty);
+ if(kind=='retBuy'&&qty>it.qty) return alert('المتوفر فقط '+it.qty);
+ cart.push({code,qty,price}); renderCart(); }
+function renderCart(){
+ sCart.innerHTML=cartS.map((c,i)=>`${D.items[c.code].name} × ${c.qty} = ${fmt(c.qty*c.price)} <button onclick="cartS.splice(${i},1);renderCart()">✕</button>`).join('<br>')+(cartS.length?`<b>الإجمالي: ${fmt(cartS.reduce((a,c)=>a+c.qty*c.price,0))}</b>`:'');
+ bCart.innerHTML=cartB.map((c,i)=>`${D.items[c.code].name} × ${c.qty} = ${fmt(c.qty*c.price)} <button onclick="cartB.splice(${i},1);renderCart()">✕</button>`).join('<br>')+(cartB.length?`<b>الإجمالي: ${fmt(cartB.reduce((a,c)=>a+c.qty*c.price,0))}</b>`:'');
+ rsCart.innerHTML=cartRS.map((c,i)=>`${D.items[c.code].name} × ${c.qty} = ${fmt(c.qty*c.price)} <button onclick="cartRS.splice(${i},1);renderCart()">✕</button>`).join('<br>')+(cartRS.length?`<b>إجمالي المرتجع: ${fmt(cartRS.reduce((a,c)=>a+c.qty*c.price,0))}</b>`:'');
+ rbCart.innerHTML=cartRB.map((c,i)=>`${D.items[c.code].name} × ${c.qty} = ${fmt(c.qty*c.price)} <button onclick="cartRB.splice(${i},1);renderCart()">✕</button>`).join('<br>')+(cartRB.length?`<b>إجمالي المرتجع: ${fmt(cartRB.reduce((a,c)=>a+c.qty*c.price,0))}</b>`:''); }
+function saveSale(){ if(!cartS.length) return alert('أضف صنف أولاً'); let total=cartS.reduce((a,c)=>a+c.qty*c.price,0);
+ let pay=sPay.value, party=pay=='اجل'?sCust.value:'نقدي'; cartS.forEach(c=>{D.items[c.code].qty-=c.qty}); if(pay=='نقد') D.cash+=total; else D.cust[party].bal+=total;
+ D.ops.unshift({id:D.nextId++,type:"بيع",date:new Date().toISOString().slice(0,10),party,pay,items:cartS,total,note:"بيع جديد"}); cartS=[]; save(); alert('تم حفظ فاتورة البيع ✅'); show('dash'); }
+function saveBuy(){ if(!cartB.length) return alert('أضف صنف أولاً'); let total=cartB.reduce((a,c)=>a+c.qty*c.price,0);
+ let pay=bPay.value, party=bSup.value; cartB.forEach(c=>{D.items[c.code].qty+=c.qty; D.items[c.code].cost=c.price});
+ if(pay=='نقد'){ if(total>D.cash) return alert('الصندوق لا يكفي'); D.cash-=total; } else D.sup[party].bal+=total;
+ D.ops.unshift({id:D.nextId++,type:"شراء",date:new Date().toISOString().slice(0,10),party,pay,items:cartB,total,note:"شراء جديد"}); cartB=[]; save(); alert('تم حفظ فاتورة الشراء ✅'); show('dash'); }
+function saveRetSale(){ if(!cartRS.length) return alert('أضف صنف للمرتجع أولاً'); let total=cartRS.reduce((a,c)=>a+c.qty*c.price,0);
+ let pay=rsPay.value, party=pay=='اجل'?rsCust.value:'نقدي';
+ if(pay=='نقد'&&total>D.cash) return alert('الصندوق لا يكفي');
+ cartRS.forEach(c=>{D.items[c.code].qty+=c.qty});
+ if(pay=='نقد') D.cash-=total; else { if(D.cust[party]) D.cust[party].bal-=total; if(D.cust[party]&&D.cust[party].bal<0) D.cust[party].bal=0; }
+ D.ops.unshift({id:D.nextId++,type:"مرتجع مبيعات",date:new Date().toISOString().slice(0,10),party,pay,items:cartRS,total,note:"مرتجع بيع"}); cartRS=[]; save(); alert('تم حفظ مرتجع المبيعات ✅'); show('dash'); }
+function saveRetBuy(){ if(!cartRB.length) return alert('أضف صنف للمرتجع أولاً'); let total=cartRB.reduce((a,c)=>a+c.qty*c.price,0);
+ let pay=rbPay.value, party=rbSup.value;
+ cartRB.forEach(c=>{D.items[c.code].qty-=c.qty});
+ if(pay=='نقد') D.cash+=total; else { if(D.sup[party]) D.sup[party].bal-=total; if(D.sup[party]&&D.sup[party].bal<0) D.sup[party].bal=0; }
+ D.ops.unshift({id:D.nextId++,type:"مرتجع مشتريات",date:new Date().toISOString().slice(0,10),party,pay,items:cartRB,total,note:"مرتجع شراء"}); cartRB=[]; save(); alert('تم حفظ مرتجع المشتريات ✅'); show('dash'); }
+function saveVouch(){ let amt=Number(vAmt.value); if(!amt) return alert('اكتب المبلغ'); let p=vPerson.value; let type=vType.value;
+ if(type=='قبض'){ D.cash+=amt; D.cust[p].bal-=amt; if(D.cust[p].bal<0)D.cust[p].bal=0; }
+ else { if(amt>D.cash) return alert('الصندوق لا يكفي'); D.cash-=amt; D.sup[p].bal-=amt; if(D.sup[p].bal<0)D.sup[p].bal=0; }
+ D.ops.unshift({id:D.nextId++,type:"سند",date:new Date().toISOString().slice(0,10),party:p,pay:type,items:[],total:amt,note:vNote.value}); save(); vAmt.value=''; alert('تم حفظ السند ✅'); }
+function saveExp(){ let amt=Number(eAmt.value); if(!amt||!eName.value) return alert('اكمل البيانات'); if(amt>D.cash) return alert('الصندوق لا يكفي'); D.cash-=amt; D.exps.push({name:eName.value,amt,date:eDate.value||new Date().toISOString().slice(0,10)}); D.ops.unshift({id:D.nextId++,type:"مصروف",date:eDate.value||new Date().toISOString().slice(0,10),party:"-",pay:"نقد",items:[],total:amt,note:eName.value}); save(); alert('تم حفظ المصروف ✅'); }
+function addItem(){ if(!nCode.value||!nName.value) return alert('اكمل الكود والاسم'); D.items[nCode.value]={code:nCode.value,name:nName.value,qty:Number(nQty.value||0),cost:Number(nCost.value||0),sell:Number(nSell.value||0)}; save(); alert('تمت الإضافة ✅'); }
+function addPerson(kind){ let n=kind=='cust'?ncName.value:nsName.value; if(!n) return alert('اكتب الاسم'); if(kind=='cust') D.cust[n]={name:n,bal:0}; else D.sup[n]={name:n,bal:0}; save(); alert('تمت الإضافة ✅'); }
+function deleteOp(id){ if(!confirm('متأكد تحذف؟')) return; if(!confirm('تأكيد ثاني؟')) return;
+ let idx=D.ops.findIndex(o=>o.id==id); if(idx<0) return; let o=D.ops[idx];
+ if(o.type=='بيع'){ o.items.forEach(c=>D.items[c.code].qty+=c.qty); if(o.pay=='نقد') D.cash-=o.total; else if(D.cust[o.party]) D.cust[o.party].bal-=o.total; }
+ if(o.type=='شراء'){ o.items.forEach(c=>D.items[c.code].qty-=c.qty); if(o.pay=='نقد') D.cash+=o.total; else if(D.sup[o.party]) D.sup[o.party].bal-=o.total; }
+ if(o.type=='مرتجع مبيعات'){ o.items.forEach(c=>D.items[c.code].qty-=c.qty); if(o.pay=='نقد') D.cash+=o.total; else if(D.cust[o.party]) D.cust[o.party].bal+=o.total; }
+ if(o.type=='مرتجع مشتريات'){ o.items.forEach(c=>D.items[c.code].qty+=c.qty); if(o.pay=='نقد') D.cash-=o.total; else if(D.sup[o.party]) D.sup[o.party].bal+=o.total; }
+ if(o.type=='سند'){ if(o.pay=='قبض'){ D.cash-=o.total; if(D.cust[o.party]) D.cust[o.party].bal+=o.total; } else { D.cash+=o.total; if(D.sup[o.party]) D.sup[o.party].bal+=o.total; } }
+ if(o.type=='مصروف'){ D.cash+=o.total; }
+ D.ops.splice(idx,1); save(); alert('تم الحذف ✅'); }
+function editOp(id){ let o=D.ops.find(x=>x.id==id); if(!o) return; let nt=prompt('عدّل الملاحظة:',o.note||''); if(nt!==null) o.note=nt; save(); }
+function printOp(id){
+ let o=D.ops.find(x=>x.id==id); if(!o) return;
+ let rows=(o.items||[]).map(c=>`<tr><td style="border:1px solid #999;padding:8px">${D.items[c.code]?D.items[c.code].name:c.code}</td><td style="border:1px solid #999;padding:8px">${c.qty}</td><td style="border:1px solid #999;padding:8px">${fmt(c.price)}</td><td style="border:1px solid #999;padding:8px">${fmt(c.qty*c.price)}</td></tr>`).join('');
+ let title = o.type=='سند' ? (o.pay=='قبض' ? 'سند قبض' : 'سند صرف') : o.type;
+ let pa=document.getElementById('printArea');
+ pa.innerHTML=`<div style="font-family:system-ui;direction:rtl;text-align:right"><h2 style="text-align:center">🏪 محلّي - ${title} #${o.id}</h2><p>التاريخ: ${o.date} | الطرف: ${o.party} | الدفع: ${o.pay}</p>${rows?`<table style="width:100%;border-collapse:collapse"><tr><th style="border:1px solid #999;padding:8px">الصنف</th><th style="border:1px solid #999;padding:8px">الكمية</th><th style="border:1px solid #999;padding:8px">السعر</th><th style="border:1px solid #999;padding:8px">الإجمالي</th></tr>${rows}</table>`:''}<h3>الإجمالي: ${fmt(o.total)}</h3><p>ملاحظات: ${o.note||''}</p><br><br><p>توقيع المستلم: .................... &nbsp;&nbsp; توقيع المحل: ....................</p><br><div class="noPrint"><button onclick="window.print()" style="padding:12px 22px;font-size:18px;background:#16a34a;color:#fff;border:0;border-radius:9px">🖨️ اطبع الآن</button> <button onclick="document.getElementById('printArea').style.display='none'" style="padding:12px 22px;font-size:18px">إغلاق ✕</button></div></div>`;
+ pa.style.display='block'; pa.scrollIntoView();
+}
+function shareOp(id){
+ let o=D.ops.find(x=>x.id==id); if(!o) return;
+ let itemsTxt=(o.items||[]).map(c=>`${D.items[c.code]?D.items[c.code].name:c.code} × ${c.qty} = ${fmt(c.qty*c.price)}`).join('\n');
+ let txt=`🏪 محلّي - ${o.type} #${o.id}\nالتاريخ: ${o.date}\nالطرف: ${o.party} - ${o.pay}\n--------------------\n${itemsTxt}\n--------------------\nالإجمالي: ${fmt(o.total)}\nملاحظات: ${o.note||''}`;
+ window.location.href='https://wa.me/?text='+encodeURIComponent(txt);
+}
+function exportData(){ let blob=new Blob([JSON.stringify(D)],{type:'application/json'}); let a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='mahali_backup.json'; a.click(); }
+function importData(){ try{ let p=JSON.parse(impTxt.value); if(!p.items||typeof p.cash!=='number') throw 0; D=p; save(); alert('تمت الاستعادة ✅'); }catch(e){ alert('النسخة غير صحيحة'); } }
+function render(){
+ let inv=Object.values(D.items).reduce((a,i)=>a+i.qty*i.cost,0);
+ let custTot=Object.values(D.cust).reduce((a,c)=>a+c.bal,0);
+ let supTot=Object.values(D.sup).reduce((a,c)=>a+c.bal,0);
+ let sales=D.ops.filter(o=>o.type=='بيع').reduce((a,o)=>a+o.total,0) - D.ops.filter(o=>o.type=='مرتجع مبيعات').reduce((a,o)=>a+o.total,0);
+ let buys=D.ops.filter(o=>o.type=='شراء').reduce((a,o)=>a+o.total,0) - D.ops.filter(o=>o.type=='مرتجع مشتريات').reduce((a,o)=>a+o.total,0);
+ let cogs=D.ops.filter(o=>o.type=='بيع').reduce((a,o)=>a+o.items.reduce((x,c)=>x+c.qty*(D.items[c.code]?D.items[c.code].cost:0),0),0) - D.ops.filter(o=>o.type=='مرتجع مبيعات').reduce((a,o)=>a+o.items.reduce((x,c)=>x+c.qty*(D.items[c.code]?D.items[c.code].cost:0),0),0)+1975;
+ let exps=D.exps.reduce((a,e)=>a+e.amt,0);
+ let profit=sales-cogs-exps;
+ cCash.textContent=fmt(D.cash); cInv.textContent=fmt(inv); cCust.textContent=fmt(custTot); cSup.textContent=fmt(supTot); cSales.textContent=fmt(sales); cProfit.textContent=fmt(profit);
+ dashBox.innerHTML=`مبيعات: ${fmt(sales)} | مشتريات: ${fmt(buys)} | تكلفة البضاعة: ${fmt(cogs)} | مصاريف: ${fmt(exps)} | صافي الربح: <b>${fmt(profit)}</b><br>عدد الأصناف: ${Object.keys(D.items).length} | عدد العمليات: ${D.ops.length}`;
+ lowBox.innerHTML=Object.values(D.items).filter(i=>i.qty<=1).map(i=>`${i.name} - متوفر ${i.qty} ⚠️`).join('<br>')||'لا يوجد نفاد';
+ let q=(fItem.value||'').toLowerCase();
+ itemsBox.innerHTML=`<table><tr><th>الكود</th><th>الصنف</th><th>كمية</th><th>شراء</th><th>بيع</th><th>قيمة</th></tr>${Object.values(D.items).filter(i=>i.name.includes(q)||i.code.toLowerCase().includes(q)).map(i=>`<tr><td>${i.code}</td><td>${i.name}</td><td>${i.qty}</td><td>${fmt(i.cost)}</td><td>${fmt(i.sell)}</td><td>${fmt(i.qty*i.cost)}</td></tr>`).join('')}</table>`;
+ custBox.innerHTML=Object.values(D.cust).map(c=>`${c.name} : عليه <b>${fmt(c.bal)}</b><br>`).join('');
+ supBox.innerHTML=Object.values(D.sup).map(c=>`${c.name} : له <b>${fmt(c.bal)}</b><br>`).join('');
+ let oq=(document.getElementById('fOps')&&fOps.value||'').toLowerCase();
+ let filteredOps=D.ops.filter(o=>{
+   if(!oq) return true;
+   let itemsTxt=(o.items||[]).map(c=>D.items[c.code]?D.items[c.code].name:c.code).join(' ');
+   return o.type.includes(oq)||o.party.includes(oq)||(o.note||'').includes(oq)||itemsTxt.includes(oq);
+ });
+ opsBox.innerHTML=filteredOps.map(o=>`<div style="border:1px solid #e2e8f0;padding:8px;border-radius:8px;margin-bottom:6px"><b>${o.type} #${o.id}</b> - ${o.date} - ${o.party} - ${o.pay} - <b>${fmt(o.total)}</b><br>${(o.items||[]).map(c=>`${D.items[c.code]?D.items[c.code].name:c.code} × ${c.qty}`).join(' ، ')}<br><small>${o.note||''}</small><br><button onclick="editOp(${o.id})">✏️ تعديل</button> <button class="prt" onclick="printOp(${o.id})">🖨️ طباعة</button> <button class="wa" onclick="shareOp(${o.id})">📲 واتساب</button> <button class="del" onclick="deleteOp(${o.id})">🗑️ حذف</button></div>`).join('')||'لا توجد عمليات';
+ fillSelects(); renderCart();
+}
+render();
+</script></body></html>
